@@ -112,7 +112,10 @@ def main(argv=None) -> int:
     from zeno.smart_orchestrator import SmartOrchestrator
     from zeno.text_ui import TextUI
 
-    orchestrator = SmartOrchestrator()
+    from zeno.policy import console_confirmer
+
+    interactive = sys.stdin.isatty()
+    orchestrator = SmartOrchestrator(confirmer=console_confirmer if interactive else None)
     stop = threading.Event()
     if not args.no_daemons:
         start_daemons(orchestrator, stop)

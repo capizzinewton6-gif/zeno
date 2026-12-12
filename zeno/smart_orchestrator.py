@@ -20,6 +20,7 @@ from zeno import actions, ai_models, automation, autonomy, integrations, securit
 from zeno.config import Settings, get_settings
 from zeno.llm import ModelRouter, build_router
 from zeno.planner import Orchestrator
+from zeno.policy import Confirmer, ToolPolicy
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +45,15 @@ _KEYWORD_RE = {cap: re.compile(r"\b(" + "|".join(re.escape(k) for k in kws) + r"
 class SmartOrchestrator:
     """Central brain that routes objectives to the right capabilities."""
 
-    def __init__(self, settings: Optional[Settings] = None, model_router: Optional[ModelRouter] = None, memory=None, max_workers: int = 4):
+    def __init__(
+        self,
+        settings: Optional[Settings] = None,
+        model_router: Optional[ModelRouter] = None,
+        memory=None,
+        max_workers: int = 4,
+        policy: Optional[ToolPolicy] = None,
+        confirmer: Optional[Confirmer] = None,
+    ):
         self.settings = settings or get_settings()
         self.model_router = model_router or build_router(self.settings)
         if not isinstance(self.model_router, ModelRouter):
@@ -59,6 +68,7 @@ class SmartOrchestrator:
         self.autonomy = autonomy.get_modules()
         self.security = security.get_modules()
 
+        self.policy = policy or ToolPolicy.from_settings(self.settings, confirmer=confirmer)
         self.planner = Orchestrator(model_router=self.model_router, max_steps=self.settings.max_plan_steps)
         self._memory = memory
         self._pool = cf.ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="zeno-step")
@@ -147,6 +157,10 @@ class SmartOrchestrator:
         if capability is None:
             fn, args = self.model_router.reason, (task,)
         else:
+            tool = getattr(capability, "name", type(capability).__name__)
+            decision = self.policy.authorize(tool, task)
+            if not decision.allowed:
+                return f"blocked {tool} ({decision.risk.value}): {decision.reason}"
             fn, args = capability.execute, (task, {"args": (step or {}).get("args")})
         try:
             result = self._pool.submit(fn, *args).result(timeout=self.settings.step_timeout_s)
