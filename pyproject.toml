@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zeno-assistant"
+version = "0.2.0"
+description = "Z.E.N.O - autonomous computer AI assistant (capability-based architecture)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+# Core runtime is stdlib-only on purpose; heavy/OS-specific deps live in extras.
+dependencies = []
+
+[project.optional-dependencies]
+llm = ["google-genai>=1.0,<2"]
+secrets = ["keyring>=24,<26", "python-dotenv>=1.0,<2"]
+vision = ["mss>=9,<11", "Pillow>=10,<12", "opencv-python-headless>=4.8,<5"]
+voice = ["sounddevice>=0.4.6,<0.6", "numpy>=1.24,<3", "pyttsx3>=2.90,<3"]
+gui = ["PyQt6>=6.5,<7"]
+ui = ["rich>=13,<15"]
+dev = ["pytest>=7.4,<9", "pytest-timeout>=2.2,<3"]
+all = ["zeno-assistant[llm,secrets,vision,voice,gui,ui]"]
+
+[project.scripts]
+zeno = "zeno.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["zeno*"]
+
+[tool.setuptools.package-data]
+"zeno.core" = ["prompt.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

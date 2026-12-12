@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+# Runtime state and secrets never belong in git
+.env
+config/api_keys.json
+*.key
+*.sqlite3
+*.sqlite3-*
+*.db
+memory/
+logs/
+*.log
+bench-results*.json
