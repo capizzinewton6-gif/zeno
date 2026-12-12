@@ -13,7 +13,7 @@ config/api_keys.json
 *.sqlite3
 *.sqlite3-*
 *.db
-memory/
-logs/
+/memory/
+/logs/
 *.log
 bench-results*.json
